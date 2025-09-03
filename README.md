@@ -1,0 +1,2 @@
+# Trader
+instututional trading bot 
