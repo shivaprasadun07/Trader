@@ -1,0 +1,21 @@
+# Virtual environment
+trading-env/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
+
+# Environment variables
+.env
+
+# Logs
+*.log
