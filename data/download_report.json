@@ -1,0 +1,26 @@
+{
+  "timestamp": "2025-09-03T10:13:42.311216",
+  "results": {
+    "successful": 30,
+    "failed": 0,
+    "total": 30
+  },
+  "symbols": [
+    "BTC/USDT",
+    "ETH/USDT",
+    "SOL/USDT",
+    "ADA/USDT",
+    "XRP/USDT",
+    "LINK/USDT",
+    "BNB/USDT",
+    "DOT/USDT",
+    "AVAX/USDT",
+    "MATIC/USDT"
+  ],
+  "timeframes": [
+    "15m",
+    "1h",
+    "4h"
+  ],
+  "years_of_data": 4
+}

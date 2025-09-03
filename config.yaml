@@ -1,0 +1,286 @@
+# -----------------------------------------------------------------------------
+# |                      TRADING BOT CONFIGURATION                            |
+# -----------------------------------------------------------------------------
+# Environment: ${ENVIRONMENT:-development}  # development, staging, production
+
+# -- Exchange API Credentials --
+# IMPORTANT: Use environment variables for sensitive data in production
+# Example: export EXCHANGE_API_KEY="your_api_key"
+exchange:
+  name: "binance"  # binance, bybit, kucoin, etc.
+  api_key: "${EXCHANGE_API_KEY:-b6486eb147b1bf3cfbb63b8090df91b23a27df29474a0c17ed8580471033c0b3}"
+  api_secret: "${EXCHANGE_API_SECRET:-4f446f4e8779d0ffc637b397808844765e5cb747331b37e9b2b60d8bfd5a0039}"
+  is_testnet: ${IS_TESTNET:-true}  # SET TO false FOR LIVE TRADING
+  market_type: "futures"  # spot, futures, margin
+  sandbox_mode: ${SANDBOX_MODE:-true}
+  rate_limit: 1000  # ms between requests
+  timeout: 30000  # ms timeout for API calls
+
+# -- Telegram Bot for Notifications and Control --
+telegram:
+  enabled: ${TELEGRAM_ENABLED:-true}
+  token: "${TELEGRAM_TOKEN:-8054916178:AAEjX1Kmfo7BX0W1RNqvWujffuY8yRg3_FQ}"
+  chat_id: "${TELEGRAM_CHAT_ID:-5486361382}"
+  timeout: 10  # seconds
+  retry_delay: 5  # seconds
+  max_retries: 3
+  min_message_interval: 1.0  # seconds between messages
+  daily_message_limit: 100  # max messages per day
+
+# -- Trading Strategy Parameters --
+strategy:
+  name: "hybrid_ml_strategy"
+  version: "1.0.0"
+  
+  # Trading pairs
+  pairs:
+    - 'BTC/USDT'
+    - 'ETH/USDT'
+    - 'SOL/USDT'
+    - 'ADA/USDT'
+    - 'XRP/USDT'
+    - 'LINK/USDT'
+    - 'DOT/USDT'
+    - 'AVAX/USDT'
+    - 'MATIC/USDT'
+    - 'BNB/USDT'
+  
+  # Timeframes for analysis
+  timeframes:
+    primary: '15m'     # Main trading timeframe
+    secondary: '1h'    # Higher timeframe for trend confirmation
+    tertiary: '5m'     # Lower timeframe for entry precision
+  
+  # Model confidence thresholds
+  min_probability: 0.45    # Minimum confidence to consider a trade
+  high_confidence: 0.70    # Threshold for high-confidence trades
+  very_high_confidence: 0.85  # Threshold for very high confidence
+  
+  # Trade execution parameters
+  max_concurrent_trades: 5           # Maximum open trades at once
+  max_trades_per_pair: 2             # Maximum trades per symbol
+  cooldown_period: 300               # Seconds between trades on same pair
+  trading_hours:                     # Trading schedule (UTC)
+    start: "00:00"
+    end: "23:59"
+    timezone: "UTC"
+  
+  # Strategy-specific parameters
+  parameters:
+    trend_filter: true               # Enable trend filtering
+    volume_filter: true              # Enable volume filtering
+    volatility_filter: true          # Enable volatility filtering
+    require_volume_confirmation: true
+    require_trend_alignment: true
+
+# -- Risk Management Parameters --
+risk:
+  # Portfolio allocation
+  portfolio_pct_per_trade: 0.02      # 2% of portfolio per trade
+  max_portfolio_risk: 0.05           # 5% max risk per trade
+  max_daily_loss: 0.10               # 10% max daily loss
+  max_drawdown_limit: 0.20           # 20% max drawdown
+  
+  # Position sizing
+  position_sizing_method: "kelly"    # kelly, fixed, volatility
+  min_position_size: 10.0            # Minimum position size in quote currency
+  max_position_size: 1000.0          # Maximum position size in quote currency
+  
+  # Dynamic leverage based on model confidence
+  leverage_tiers:
+    0.45: 1   # 45% confidence -> 1x leverage
+    0.60: 2   # 60% confidence -> 2x leverage
+    0.70: 3   # 70% confidence -> 3x leverage
+    0.80: 4   # 80% confidence -> 4x leverage
+    0.85: 5   # 85% confidence -> 5x leverage
+  
+  # Stop loss parameters
+  trailing_sl_atr_multiplier: 2.0    # ATR multiplier for trailing SL
+  fixed_stop_loss_pct: 0.02          # 2% fixed stop loss (fallback)
+  enable_trailing_stop: true
+  enable_break_even: true
+  break_even_trigger: 1.5            # ATR multiples to trigger break-even
+  
+  # Take profit parameters
+  risk_reward_ratio: 2.0             # Default R:R ratio
+  enable_trailing_take_profit: false
+  partial_profit_targets:            # Multiple profit targets
+    - {level: 1, percent: 50, rr: 1.0}
+    - {level: 2, percent: 30, rr: 2.0}
+    - {level: 3, percent: 20, rr: 3.0}
+  
+  # Risk filters
+  max_consecutive_losses: 5
+  volatility_lookback: 20            # Period for volatility calculation
+  liquidity_lookback: 5              # Period for liquidity assessment
+
+# -- Model Configuration --
+model:
+  # Model file paths (created by trainer.py)
+  rf_model_path: "models/rf_model.pkl"
+  lstm_weights_path: "models/lstm.weights.h5"
+  lstm_model_path: "models/lstm_model.h5"  # Full model if available
+  scaler_path: "models/scaler.pkl"
+  feature_importance_path: "models/feature_importance.json"
+  
+  # Model parameters
+  model_type: "hybrid"  # hybrid, rf_only, lstm_only
+  rf_weight: 0.6        # Random Forest weight in hybrid model
+  lstm_weight: 0.4      # LSTM weight in hybrid model
+  
+  # Feature configuration
+  feature_names:
+    - "trend_macd_diff"
+    - "momentum_rsi"
+    - "volatility_bbw"
+    - "volume_cmf"
+    - "trend_adx"
+    - "momentum_stoch"
+    - "trend_ema_fast"
+    - "trend_ema_slow"
+    - "volatility_atr"
+    - "volume_obv"
+    - "volatility_ratio"
+    - "price_trend_20"
+    - "price_trend_50"
+    - "volume_ma_ratio"
+    - "volume_zscore"
+    - "daily_range"
+    - "range_ratio"
+    - "returns"
+    - "volatility_20"
+    - "volatility_50"
+  
+  # Feature engineering parameters
+  feature_engineering:
+    volatility_window: 20
+    trend_window: 50
+    volume_window: 20
+    normalization_window: 100
+    enable_feature_scaling: true
+    enable_feature_selection: false
+
+# -- Data Configuration --
+data:
+  # Data collection parameters
+  order_book_depth: 100
+  top_n_levels: 20
+  update_interval: 1.0  # seconds between data updates
+  persist_interval: 60.0  # seconds between data persistence
+  normalization_window: 100
+  max_buffer_size: 10000
+  
+  # WebSocket configuration
+  websocket_enabled: true
+  websocket_depth: 20
+  websocket_reconnect_delay: 5.0
+  max_websocket_reconnect_attempts: 10
+  
+  # Database configuration
+  db_path: "data/trading.db"
+  parquet_path: "data/parquet/"
+  historical_data_retention_days: 7
+  db_batch_size: 1000
+
+# -- Logging and Monitoring --
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  file_path: "logs/trading_bot.log"
+  max_file_size: 10485760  # 10MB
+  backup_count: 5
+  enable_console_logging: true
+  enable_file_logging: true
+  log_format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  
+  # Performance monitoring
+  enable_performance_metrics: true
+  metrics_update_interval: 60  # seconds
+  enable_health_checks: true
+  health_check_interval: 30  # seconds
+
+# -- System Configuration --
+system:
+  # Execution parameters
+  main_loop_interval: 1.0  # seconds
+  max_workers: 10
+  enable_parallel_processing: true
+  max_retries: 5
+  initial_retry_delay: 1.0
+  
+  # Resource management
+  memory_limit_mb: 1024
+  cpu_affinity: []  # Specific CPU cores to use (empty for auto)
+  enable_gpu: false
+  gpu_device_id: 0
+  
+  # State management
+  state_backup_interval: 3600  # seconds
+  state_backup_path: "backups/"
+  enable_auto_recovery: true
+  max_recovery_attempts: 3
+
+# -- Alert Configuration --
+alerts:
+  # Trade alerts
+  enable_trade_alerts: true
+  enable_entry_alert: true
+  enable_exit_alert: true
+  enable_sl_alert: true
+  enable_tp_alert: true
+  
+  # Performance alerts
+  enable_daily_summary: true
+  enable_weekly_summary: true
+  enable_drawdown_alert: true
+  threshold_drawdown_alert: 0.10  # 10% drawdown
+  
+  # System alerts
+  enable_system_alerts: true
+  enable_error_alerts: true
+  enable_connection_alerts: true
+  
+  # Market alerts
+  enable_market_alerts: false
+  market_volatility_threshold: 0.05  # 5% volatility
+
+# -- Backtesting Configuration (Optional) --
+backtesting:
+  enabled: false
+  start_date: "2024-01-01"
+  end_date: "2024-12-31"
+  initial_balance: 10000.0
+  enable_slippage: true
+  slippage_pct: 0.001  # 0.1%
+  commission_pct: 0.0004  # 0.04%
+  data_path: "data/backtesting/"
+  results_path: "results/backtesting/"
+
+# -- Advanced Configuration --
+advanced:
+  # Order execution
+  order_type: "market"  # market, limit
+  limit_order_premium_pct: 0.001  # 0.1% premium for limit orders
+  enable_iceberg_orders: false
+  iceberg_parts: 3
+  
+  # Market making
+  enable_market_making: false
+  spread_pct: 0.002  # 0.2%
+  inventory_target: 0.5  # 50% inventory balance
+  
+  # Hedge configuration
+  enable_hedging: false
+  hedge_ratio: 0.3  # 30% hedge
+  
+  # API rate limits
+  api_rate_limit_per_minute: 1200
+  api_rate_limit_per_second: 10
+  
+  # Debug settings
+  enable_debug_mode: false
+  enable_order_simulation: true
+  log_raw_market_data: false
+
+# -----------------------------------------------------------------------------
+# |                    END OF CONFIGURATION                                   |
+# -----------------------------------------------------------------------------
